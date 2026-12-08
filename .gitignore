@@ -1,0 +1,12 @@
+# 运行产物不入库（数据库文件、WAL、大体积数据可由 seed 复现）
+data/db/
+data/large/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
