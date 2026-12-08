@@ -1,0 +1,29 @@
+{
+  "profile_name": "large_150k",
+  "seed": 20261119,
+  "year": 2026,
+  "L": 492,
+  "G1": 700,
+  "delta": 40,
+  "num_middle_schools": 500,
+  "num_batch3_high": 120,
+  "num_batch4_high": 30,
+  "num_self_recruit_high": 36,
+  "num_students": 150000,
+  "score": { "mu": 580, "sigma": 85, "min": 250, "max": 810 },
+  "high_total": {
+    "batch3_mu": 620, "batch3_sigma": 150, "batch3_min": 300, "batch3_max": 1200,
+    "batch4_mu": 280, "batch4_sigma": 60, "batch4_min": 150, "batch4_max": 450
+  },
+  "control_line": { "b1_base": 100, "b1_jitter": 60, "b2_base": 30, "b2_jitter": 30 },
+  "qual_pool_factor": 3,
+  "pref_fill_b1_prob": 0.85,
+  "pref_k_weights": {
+    "b2": [0.05, 0.15, 0.30, 0.50],
+    "b3": [0.05, 0.08, 0.12, 0.15, 0.20, 0.20, 0.20],
+    "b4_low": [0.10, 0.12, 0.15, 0.18, 0.15, 0.15, 0.15],
+    "b4_high": [0.35, 0.25, 0.15, 0.10, 0.06, 0.05, 0.04]
+  },
+  "b2_random_prob": 0.05,
+  "_说明": "大规模模拟数据集：约 500 所初中、150 所公办高中（120 所第三批统招、其中 36 所获批自主招生、30 所第四批统招）、15 万名虚构考生，总学位约 8.3 万个（贴近现实普高学位比例）。可复现：seed=20261119。"
+}

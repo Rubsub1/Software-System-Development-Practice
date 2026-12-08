@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "note": "全部数据为虚构，姓名由常用字随机组合生成，不对应任何真实个人。",
+  "params": {
+    "G1": 700,
+    "L": 492,
+    "delta": 40
+  },
+  "profile_name": "small_pref_test",
+  "row_counts": {
+    "plans": 12,
+    "preferences": 103,
+    "qualifications": 4,
+    "school_year_plans": 4,
+    "schools": 6,
+    "students": 16,
+    "total_quota_supply": 22
+  },
+  "seed": 2026,
+  "self_check": "passed",
+  "sha256": {
+    "plans.csv": "c0f97ddfef40bbda1b2ffa8bbbd89a49a5b20b80fae116b17a21ce96d86a3ece",
+    "preferences.csv": "86d38d172c4a1cced6533dd0e4dccb2c7fd11bb562bf69677767d669fc6c1e55",
+    "qualifications.csv": "7084e4668cb8151305ee0d02e70b9307eac9c3930d5c0ae435d69c777c0bef3a",
+    "school_year_plans.csv": "567193fcc8a2913b9f4cc46e8c9222d76887538d5eb20544afd4ed7c8726f5f7",
+    "schools.csv": "9331bd3122dec4afd61a0b7c8732bf9c0cb49f66bf457e719c1095b4aca6c015",
+    "students.csv": "a5d52c15bb25086212f8793b5e8c791fb60249c2163c73fec93d2bcb1c678f33"
+  },
+  "year": 2026
+}
