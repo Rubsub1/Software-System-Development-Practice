@@ -17,9 +17,11 @@
 | 成果 | 文件或提交链接 | 提交人 | 日期 |
 | --- | --- | --- | --- |
 | 前后端公共骨架 | [启动与测试说明](../../backend/README.md) · [PR #8](https://github.com/Rubsub1/Software-System-Development-Practice/pull/8) | 林伟翔 | 2026-12-09 |
-| 投档和结转 | 待提交 | 待填写 | 待填写 |
+| 第一批自主招生计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_first_batch.py) · [任务 #9](https://github.com/Rubsub1/Software-System-Development-Practice/issues/9) | 林伟翔 | 2026-12-09 |
 | Docker 与集成记录 | 待提交 | 待填写 | 待填写 |
 
 公共骨架已验证后端 75 项测试、前端构建和 Vite 代理到 `/api/health` 的连通性。
+
+第一批使用 [16 人样例](../../data/small/) 核对 [人工预期](../02-建模与预测试/小数据人工推演.md#3-第一批自主招生)。实际录取 `S5 → P1`、`S7 → P5`，`S9` 因 `P5` 已满未录取。第一批两条计划余额为 0，第三批余额保持 `P4=2`、`P8=2`、`P11=3`。补充场景验证排名优先、达线、无资格及有余额结转。后端全部 **78 项测试通过**。
 
 不要提交真实考生信息、密钥、虚拟环境或未经处理的运行数据。
