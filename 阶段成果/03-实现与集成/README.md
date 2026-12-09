@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | 前后端公共骨架 | [启动与测试说明](../../backend/README.md) · [PR #8](https://github.com/Rubsub1/Software-System-Development-Practice/pull/8) | 林伟翔 | 2026-12-09 |
 | 第一批自主招生计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_first_batch.py) · [PR #10](https://github.com/Rubsub1/Software-System-Development-Practice/pull/10) | 林伟翔 | 2026-12-09 |
-| 第二批名额分配计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_second_batch.py) · [任务 #11](https://github.com/Rubsub1/Software-System-Development-Practice/issues/11) | 林伟翔 | 2026-12-09 |
+| 第二批名额分配计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_second_batch.py) · [PR #12](https://github.com/Rubsub1/Software-System-Development-Practice/pull/12) | 林伟翔 | 2026-12-09 |
 | Docker 与集成记录 | 待提交 | 待填写 | 待填写 |
 
 公共骨架已验证后端 75 项测试、前端构建和 Vite 代理到 `/api/health` 的连通性。
