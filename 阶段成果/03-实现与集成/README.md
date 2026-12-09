@@ -16,7 +16,7 @@
 
 | 成果 | 文件或提交链接 | 提交人 | 日期 |
 | --- | --- | --- | --- |
-| 前后端公共骨架 | [启动与测试说明](../../backend/README.md) · [基础任务 #7](https://github.com/Rubsub1/Software-System-Development-Practice/issues/7) | 林伟翔 | 2026-12-09 |
+| 前后端公共骨架 | [启动与测试说明](../../backend/README.md) · [PR #8](https://github.com/Rubsub1/Software-System-Development-Practice/pull/8) | 林伟翔 | 2026-12-09 |
 | 投档和结转 | 待提交 | 待填写 | 待填写 |
 | Docker 与集成记录 | 待提交 | 待填写 | 待填写 |
 
