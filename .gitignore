@@ -10,3 +10,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
+
+# TypeScript / Vite
+frontend/node_modules/
+frontend/dist/
