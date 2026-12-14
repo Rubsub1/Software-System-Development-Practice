@@ -48,15 +48,26 @@ def init_db(conn: sqlite3.Connection) -> None:
 
 @contextmanager
 def transaction(conn: sqlite3.Connection):
-    """显式事务：异常整体回滚（满足 NFR-02 原子性，防部分更新）。"""
+    """嵌套调用使用保存点，最外层负责完整提交。"""
+    if conn.in_transaction:
+        conn.execute("SAVEPOINT dao_operation")
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK TO dao_operation")
+            raise
+        finally:
+            conn.execute("RELEASE dao_operation")
+        return
+
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    else:
         conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
 
 
 # ----------------------------------------------------------------------
@@ -386,9 +397,9 @@ def stats_for_run(conn: sqlite3.Connection, run_id: int) -> list[dict]:
     """
     rows = conn.execute(
         """
-        SELECT p.plan_id, p.year, p.batch, p.category, s.school_name,
+        SELECT p.plan_id, p.year, p.batch, p.category, p.school_id, s.school_name, p.middle_school_id,
                m.school_name AS middle_school_name,
-               st.initial_quota, st.transferred_in,
+               st.initial_quota, st.transferred_in, st.transferred_out,
                st.initial_quota + st.transferred_in AS effective_quota,
                st.admitted_count,
                st.remaining_quota,

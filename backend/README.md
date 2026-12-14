@@ -25,7 +25,7 @@ npm.cmd --prefix frontend run dev
 
 ## 投档输入与输出
 
-`RuleParameters` 保存全市最低控制线 L、第一梯度线 G1 和梯度间隔 Δ。三者为整数，`0 ≤ L ≤ G1 ≤ 810`，Δ 默认为 40 且必须大于 0。`RunRequest` 将规则关联到字符串形式的运行编号和固定数据版本。它是 Python 模块内部的约定，业务 HTTP 接口随运行服务实现。
+`RuleParameters` 保存全市最低控制线 L、第一梯度线 G1 和梯度间隔 Δ。三者为整数，`0 ≤ L ≤ G1 ≤ 810`，Δ 默认为 40 且必须大于 0。`RunRequest` 将规则关联到字符串形式的运行编号和固定数据版本。
 
 ```python
 from backend.contracts import RuleParameters, RunRequest
@@ -50,7 +50,7 @@ request = RunRequest(
 
 `backend.admission.calculate_first_batch` 接收规则、以考生编号索引的总分、第一批志愿、自主招生资格及本次运行的计划余额。资格按考生和目标高中匹配，达到控制线后按校内考核排名竞争。返回录取记录、每条已填志愿的处理原因和前后余额、结转后的计划余额及正数结转流水。未单设计划线时采用全市最低控制线。
 
-运行 `python -m pytest tests/test_first_batch.py -q` 可对照仓库固定的 16 人 CSV 和补充场景。第一批算法由 Python 函数调用，SQLite 批次事务及业务 API 属于后续集成。
+运行 `python -m pytest tests/test_first_batch.py -q` 可对照仓库固定的 16 人 CSV 和补充场景。
 
 ## 第二批名额分配
 
@@ -62,9 +62,47 @@ request = RunRequest(
 
 `backend.admission.calculate_unified_batch` 的 `batch` 取 3 或 4，输入当前批次的志愿、已校验的考生成绩、前批结束时各计划的余额和前批累计录取的考生编号。统招使用全市最低控制线和对应批次的高中计划。每个梯度依次处理最多 6 个志愿，同轮同计划按总分降序和同分序号升序录取。第三批使用累计结转后的余额，第四批使用原有第四批余额。
 
-返回值沿用 `BatchResult`，包含本批录取、逐志愿处理记录和更新后的计划余额，结转记录为空。纯计算可由 Python 调用。SQLite 批次事务、运行状态查询和 Web 投档接口将在集成阶段接入。
+返回值沿用 `BatchResult`，包含本批录取、逐志愿处理记录和更新后的计划余额，结转记录为空。
 
 运行 `python -m pytest tests/test_second_batch.py tests/test_unified_batch.py -q` 可核对 16 人样例的完整四批结果，以及第四批第 6 志愿录取等补充场景。
+
+## 发布数据并运行样例
+
+先启动服务，再从仓库根目录执行以下命令。相同 CSV 和清单文件复用原数据版本，换一份输入会建立独立的版本库。数据库默认保存在 `data/db/runs/`，导入命令和服务均可通过 `ADMISSION_DATA_DIR` 指向同一个目录。
+
+```powershell
+$version = .\.venv\Scripts\python.exe -m backend.import_snapshot data/small
+$api = 'http://127.0.0.1:8000/api'
+$runId = 'sample-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$body = @{
+    run_id = $runId
+    data_version = $version
+    rules = @{ L = 492; G1 = 700; delta = 40 }
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$api/runs" -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Method Post -Uri "$api/runs/$runId/execute"
+Invoke-RestMethod -Uri "$api/runs/$runId/statistics"
+```
+
+样例应录取 13 人、未录取 3 人，剩余 9 个名额。也可在 [Swagger 接口文档](http://127.0.0.1:8000/docs) 中获取数据版本、创建运行、执行投档和查看结果。
+
+### HTTP 接口
+
+| 方法和路径 | 用途 |
+| --- | --- |
+| `GET /api/data-versions` | 列出已发布的数据版本和年度。 |
+| `POST /api/runs` | 创建或找回运行。请求包含 `run_id`、`data_version` 和 `rules`（`L`、`G1`、`delta`）。 |
+| `GET /api/runs/{run_id}` | 查询运行状态与已提交批次。 |
+| `POST /api/runs/{run_id}/batches/{batch}` | 执行指定批次。前序批次已完成时可以执行，重复请求返回原批次统计。 |
+| `POST /api/runs/{run_id}/execute` | 按 1 至 4 批运行，已提交的批次直接复用。请求完成后返回进度。 |
+| `GET /api/runs/{run_id}/admissions` | 查询名单。可组合筛选 `school_id`、`middle_school_id`、`batch`、`plan_id`。分页使用 `limit` 和 `offset`。 |
+| `GET /api/runs/{run_id}/admissions.csv` | 按相同筛选项导出 UTF-8 CSV。 |
+| `GET /api/runs/{run_id}/plans` | 查询各计划余额、完成率、最低录取分和末位考生，支持与名单相同的筛选项。 |
+| `GET /api/runs/{run_id}/transfers` | 查看第一、二批的结转流水和第二批初中明细。 |
+| `GET /api/runs/{run_id}/statistics` | 查询分批录取、总体及分校学位统计、分数分布。 |
+| `GET /api/runs/{run_id}/students/{student_id}` | 查看考生志愿、处理日志与录取去向或未录取原因。 |
+
+每批在一个 SQLite 事务内更新录取、余额、结转、日志及批次完成记录。本批失败时可以使用同一运行编号重试。换规则或主动重跑时使用新运行编号。顺序或运行约定冲突返回 HTTP 409，未知运行或版本返回 404，参数校验失败返回 422，数据库写入繁忙时返回 503。无人录取的计划以 JSON `null` 表示最低分和末位考生。
 
 ## 验证
 
