@@ -2,8 +2,9 @@
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
+from typing import Literal
 
 from .contracts import RuleParameters
 
@@ -184,18 +185,62 @@ def calculate_second_batch(
     前批已录取或低于全市控制线的考生不进入梯度队列。每轮同一子计划
     按总分降序、同分序号升序竞争，只能使用目标高中给所属初中的名额。
     """
+    plan_snapshot = tuple(plans)
+    result = _calculate_ranked_batch(
+        2, rules, students=students, preferences=preferences,
+        plans=plan_snapshot, previously_admitted=previously_admitted,
+    )
+    transfers = _transfer_unused_seats(
+        (plan for plan in plan_snapshot if plan.batch == 2),
+        {plan.school_id: plan for plan in plan_snapshot if plan.batch == 3},
+        result.remaining_quotas,
+    )
+    return replace(result, transfers=transfers)
+
+
+def calculate_unified_batch(
+    rules: RuleParameters,
+    *,
+    batch: Literal[3, 4],
+    students: Mapping[int, StudentScore],
+    preferences: Iterable[RankedPreference],
+    plans: Iterable[Plan],
+    previously_admitted: Iterable[int],
+) -> BatchResult:
+    """使用前批结束时的计划余额计算指定的统招批次。
+
+    志愿属于当前批次且每名考生至多填报 6 个。当前批次按高中使用名额，
+    执行全市最低控制线。前批已录取的考生退出投档，其他批次余额原样返回。
+    """
+    if batch not in (3, 4):
+        raise ValueError("统招批次须为第三批或第四批。")
+    return _calculate_ranked_batch(
+        batch, rules, students=students, preferences=preferences,
+        plans=plans, previously_admitted=previously_admitted,
+    )
+
+
+def _calculate_ranked_batch(
+    batch: Literal[2, 3, 4],
+    rules: RuleParameters,
+    *,
+    students: Mapping[int, StudentScore],
+    preferences: Iterable[RankedPreference],
+    plans: Iterable[Plan],
+    previously_admitted: Iterable[int],
+) -> BatchResult:
+    use_allocations = batch == 2
     admitted_students = set(previously_admitted)
     balances: dict[int, int] = {}
-    allocations: dict[tuple[int, int], Plan] = {}
-    third_plans: dict[int, Plan] = {}
+    plans_by_target: dict[tuple[int, int | None], Plan] = {}
     for plan in plans:
         balances[plan.plan_id] = plan.remaining_quota
-        if plan.batch == 2:
-            if plan.middle_school_id is None:
-                raise ValueError(f"第二批计划 {plan.plan_id} 缺少所属初中。")
-            allocations[(plan.school_id, plan.middle_school_id)] = plan
-        elif plan.batch == 3:
-            third_plans[plan.school_id] = plan
+        if plan.batch != batch:
+            continue
+        if use_allocations and plan.middle_school_id is None:
+            raise ValueError(f"第二批计划 {plan.plan_id} 缺少所属初中。")
+        middle_school_id = plan.middle_school_id if use_allocations else None
+        plans_by_target[(plan.school_id, middle_school_id)] = plan
 
     rounds: dict[tuple[int, int], list[RankedPreference]] = defaultdict(list)
     for preference in preferences:
@@ -208,28 +253,30 @@ def calculate_second_batch(
     admissions: list[Admission] = []
     attempts: list[Attempt] = []
     plan_orders: Counter[int] = Counter()
+    missing_plan_reason = Reason.NO_ALLOCATED_QUOTA if use_allocations else Reason.NO_PLAN
     for (grade_group, pref_no), choices in sorted(rounds.items()):
         queues: dict[Plan, list[int]] = defaultdict(list)
-        missing_allocations: list[tuple[int, int]] = []
+        missing_plans: list[tuple[int, int]] = []
         for choice in choices:
             student_id = choice.student_id
             if student_id in admitted_students:
                 continue
-            student = students[student_id]
-            plan = allocations.get((choice.target_school_id, student.middle_school_id))
+            middle_school_id = students[student_id].middle_school_id if use_allocations else None
+            plan = plans_by_target.get((choice.target_school_id, middle_school_id))
             if plan is None:
-                missing_allocations.append((choice.target_school_id, student_id))
+                missing_plans.append((choice.target_school_id, student_id))
                 continue
             queues[plan].append(student_id)
 
         for plan, candidates in sorted(queues.items(), key=lambda item: item[0].plan_id):
             plan_id = plan.plan_id
+            line = plan.plan_control_line if use_allocations else None
             candidates.sort(key=lambda student_id: (
                 -students[student_id].total_score, students[student_id].tie_no,
             ))
             for student_id in candidates:
                 before = balances[plan_id]
-                if plan.plan_control_line is not None and students[student_id].total_score < plan.plan_control_line:
+                if line is not None and students[student_id].total_score < line:
                     reason = Reason.BELOW_PLAN_LINE
                 elif before == 0:
                     reason = Reason.PLAN_FULL
@@ -244,14 +291,13 @@ def calculate_second_batch(
                     before, balances[plan_id], grade_group, pref_no,
                 ))
 
-        for school_id, student_id in sorted(missing_allocations):
+        for school_id, student_id in sorted(missing_plans):
             attempts.append(Attempt(
-                student_id, school_id, None, Reason.NO_ALLOCATED_QUOTA,
+                student_id, school_id, None, missing_plan_reason,
                 None, None, grade_group, pref_no,
             ))
 
-    transfers = _transfer_unused_seats(allocations.values(), third_plans, balances)
-    return BatchResult(tuple(admissions), tuple(attempts), balances, transfers)
+    return BatchResult(tuple(admissions), tuple(attempts), balances, ())
 
 
 def _grade_group(rules: RuleParameters, score: int) -> int:
