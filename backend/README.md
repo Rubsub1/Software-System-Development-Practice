@@ -52,6 +52,12 @@ request = RunRequest(
 
 运行 `python -m pytest tests/test_first_batch.py -q` 可对照仓库固定的 16 人 CSV 和补充场景。第一批算法由 Python 函数调用，SQLite 批次事务及业务 API 属于后续集成。
 
+## 第二批名额分配
+
+`backend.admission.calculate_second_batch` 接收规则、考生总分与同分序号、所属初中、第二批志愿、第一批结束后的计划余额和已录取考生编号。第二批计划填写 `middle_school_id`。按梯度从高到低处理，同一梯度内先处理第 1 志愿，再处理第 2、3 志愿。同轮同子计划按总分降序、同分序号升序。前批或本批已录取者不再处理其余志愿。
+
+只有目标高中给考生所属初中的子计划可以录取该考生。未分配名额、低于计划线和名额用完分别记录原因。批次结束后逐子计划保留转出流水，汇入各自高中第三批余额。使用 `python -m pytest tests/test_second_batch.py -q` 可核对两批衔接、19 条人工推演记录和补充场景。
+
 ## 验证
 
 从仓库根目录运行后端测试和前端构建：
