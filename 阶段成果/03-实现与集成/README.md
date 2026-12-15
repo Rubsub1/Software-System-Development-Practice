@@ -4,24 +4,26 @@
 
 ## 提交清单
 
-- [ ] TypeScript Web 前端和 Python 后端源代码与依赖说明。
-- [ ] SQLite 初始化脚本、约束、模拟数据生成与导入程序。
-- [ ] 四批次投档、名额结转、运行快照和处理日志。
-- [ ] 数据管理、结果查询、统计与导出功能。
-- [x] Docker 构建及运行配置，SQLite 数据目录持久化方案。
-- [ ] 接口说明、模块联调记录和已知问题。
-- [ ] Git 提交记录及实际成员贡献说明。
+- [x] TypeScript 联调页、Python 后端及依赖说明。
+- [x] SQLite 初始化脚本、约束、模拟数据生成与导入程序。
+- [x] 四批次投档、名额结转、运行快照和处理日志。
+- [x] 结果查询、统计、录取 CSV 和统计 Excel。
+- [x] Docker 构建及运行配置、SQLite 持久化及临时联调记录。
+- [ ] 数据管理 HTTP 接口、正式页面与最终联调。见[接口对接清单](../../docs/接口对接清单.md)。
+- [ ] 核对三人实际贡献与占比。
 
 ## 成果登记
 
 | 成果 | 文件或提交链接 | 提交人 | 日期 |
 | --- | --- | --- | --- |
+| 数据库、导入校验和生成器 | [设计](../../docs/数据库设计文档.md) · [提交 c836209](https://github.com/Rubsub1/Software-System-Development-Practice/commit/c836209) | 施旭锋 | 2026-12-08 |
 | 前后端公共骨架 | [启动与测试说明](../../backend/README.md) · [PR #8](https://github.com/Rubsub1/Software-System-Development-Practice/pull/8) | 林伟翔 | 2026-12-09 |
 | 第一批自主招生计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_first_batch.py) · [PR #10](https://github.com/Rubsub1/Software-System-Development-Practice/pull/10) | 林伟翔 | 2026-12-09 |
 | 第二批名额分配计算 | [投档代码](../../backend/admission.py) · [验收测试](../../tests/test_second_batch.py) · [PR #12](https://github.com/Rubsub1/Software-System-Development-Practice/pull/12) | 林伟翔 | 2026-12-09 |
-| 第三、四批统招计算 | [投档代码](../../backend/admission.py) · [四批样例验收](../../tests/test_second_batch.py) · [统招边界测试](../../tests/test_unified_batch.py) · [PR #14](https://github.com/Rubsub1/Software-System-Development-Practice/pull/14) | 林伟翔 | 2026-12-09 |
+| 第三、四批统招计算 | [投档代码](../../backend/admission.py) · [四批样例验收](../../tests/test_second_batch.py) · [统招边界测试](../../tests/test_unified_batch.py) · [PR #14](https://github.com/Rubsub1/Software-System-Development-Practice/pull/14) | 林伟翔 | 2026-12-14 |
 | SQLite 批次运行与结果接口 | [运行入口](../../backend/runs.py) · [SQLite 实现](../../backend/app/run_store.py) · [后端接口与运行说明](../../backend/README.md#发布数据并运行样例) · [集成测试](../../tests/test_run_store.py) · [PR #16](https://github.com/Rubsub1/Software-System-Development-Practice/pull/16) | 林伟翔 | 2026-12-14 |
-| Web 联调与 Docker 配置 | [本地联调、接入约定与 Docker 说明](../../deploy/README.md) · [TypeScript 请求模块](../../frontend/src/api.ts) · [Compose 配置](../../compose.yaml) | 林伟翔 | 2026-12-15 |
+| Web 联调与 Docker 配置 | [本地联调、接入约定与 Docker 说明](../../deploy/README.md) · [TypeScript 请求模块](../../frontend/src/api.ts) · [Compose 配置](../../compose.yaml) · [PR #18](https://github.com/Rubsub1/Software-System-Development-Practice/pull/18) | 林伟翔 | 2026-12-15 |
+| 五表统计导出与末位查询优化 | [PR #22](https://github.com/Rubsub1/Software-System-Development-Practice/pull/22) · [接口](../../backend/README.md#统计下载) · [验证](../04-测试与交付/统计导出实测.md) | 林伟翔 | 2026-12-15 |
 
 公共骨架已验证后端 75 项测试、前端构建和 Vite 代理到 `/api/health` 的连通性。
 
