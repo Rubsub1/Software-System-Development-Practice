@@ -1,0 +1,27 @@
+{
+  "profile_name": "small_pref_test",
+  "seed": 2026,
+  "year": 2026,
+  "L": 492,
+  "G1": 700,
+  "delta": 40,
+  "num_middle_schools": 2,
+  "num_batch3_high": 3,
+  "num_batch4_high": 1,
+  "num_self_recruit_high": 2,
+  "num_students": 16,
+  "middle_sizes": [8, 8],
+  "school_totals": [7, 6, 6, 3],
+  "score": { "mu": 580, "sigma": 85, "min": 250, "max": 810 },
+  "control_line": { "b1_base": 20, "b1_jitter": 20, "b2_base": 10, "b2_jitter": 10 },
+  "qual_pool_factor": 2,
+  "pref_fill_b1_prob": 0.85,
+  "pref_k_weights": {
+    "b2": [0.05, 0.15, 0.30, 0.50],
+    "b3": [0.05, 0.08, 0.12, 0.15, 0.20, 0.20, 0.20],
+    "b4_low": [0.10, 0.12, 0.15, 0.18, 0.15, 0.15, 0.15],
+    "b4_high": [0.35, 0.25, 0.15, 0.10, 0.06, 0.05, 0.04]
+  },
+  "b2_random_prob": 0.05,
+  "_说明": "小数据预测试数据集：2 所初中、4 所高中（3 所第三批统招其中 2 所获批自招、1 所第四批）、16 名考生，每条计划 1~3 个名额，符合任务书第五节建议。"
+}
