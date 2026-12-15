@@ -13,6 +13,7 @@ from backend.admission import (
     Transfer,
     calculate_first_batch,
     calculate_second_batch,
+    calculate_unified_batch,
 )
 from backend.contracts import RuleParameters
 
@@ -25,7 +26,7 @@ def _sample_rows(filename):
         return list(csv.DictReader(stream))
 
 
-def test_fixed_sample_matches_manual_second_batch_after_first_batch():
+def test_fixed_sample_matches_manual_four_batch_walkthrough():
     students = {
         int(row["student_id"]): StudentScore(
             int(row["total_score"]), int(row["tie_no"]), int(row["middle_school_id"]),
@@ -109,6 +110,56 @@ def test_fixed_sample_matches_manual_second_batch_after_first_batch():
     assert second.remaining_quotas == {
         1: 0, 2: 0, 3: 0, 4: 2, 5: 0, 6: 0, 7: 0, 8: 2, 9: 0, 10: 0, 11: 5, 12: 3,
     }
+
+    admitted_ids = {admission.student_id for admission in first.admissions + second.admissions}
+    third = calculate_unified_batch(
+        RULES, batch=3, students=students,
+        preferences=[
+            RankedPreference(int(row["student_id"]), int(row["target_school_id"]), int(row["pref_no"]))
+            for row in preferences if row["batch"] == "3"
+        ],
+        plans=[replace(plan, remaining_quota=second.remaining_quotas[plan.plan_id]) for plan in plans],
+        previously_admitted=admitted_ids,
+    )
+    # 统招逐轮结果取自「小数据人工推演」第 5、6 节。
+    assert third.admissions == (Admission(14, 8, 1), Admission(9, 8, 2), Admission(13, 11, 1))
+    assert [
+        (a.grade_group, a.pref_no, a.student_id, a.plan_id, a.reason, a.balance_before, a.balance_after)
+        for a in third.attempts
+    ] == [
+        (5, 1, 14, 8, admitted, 2, 1),
+        (5, 1, 9, 8, admitted, 1, 0),
+        (6, 1, 13, 11, admitted, 5, 4),
+    ]
+    fourth = calculate_unified_batch(
+        RULES, batch=4, students=students,
+        preferences=[
+            RankedPreference(int(row["student_id"]), int(row["target_school_id"]), int(row["pref_no"]))
+            for row in preferences if row["batch"] == "4"
+        ],
+        plans=[replace(plan, remaining_quota=third.remaining_quotas[plan.plan_id]) for plan in plans],
+        previously_admitted=admitted_ids | {admission.student_id for admission in third.admissions},
+    )
+    assert fourth.admissions == fourth.attempts == ()
+    assert first.transfers == third.transfers == fourth.transfers == ()
+    assert third.remaining_quotas == fourth.remaining_quotas == {
+        1: 0, 2: 0, 3: 0, 4: 2, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 4, 12: 3,
+    }
+    admissions = first.admissions + second.admissions + third.admissions + fourth.admissions
+    admitted_ids = {admission.student_id for admission in admissions}
+    assert len(admissions) == len(admitted_ids) == 13
+    assert students.keys() - admitted_ids == {3, 6, 11}
+    assert all(students[student_id].total_score < RULES.minimum_score for student_id in (3, 6, 11))
+    assert sum(fourth.remaining_quotas.values()) == 9
+    for plan in plans:
+        quota = plan.remaining_quota
+        for transfer in second.transfers:
+            if transfer.from_plan_id == plan.plan_id:
+                quota -= transfer.amount
+            if transfer.to_plan_id == plan.plan_id:
+                quota += transfer.amount
+        used = sum(admission.plan_id == plan.plan_id for admission in admissions)
+        assert quota == used + fourth.remaining_quotas[plan.plan_id]
 
 
 def test_grade_bounds_take_priority_then_preference_then_tie_number():
