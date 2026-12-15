@@ -1,0 +1,15 @@
+.git
+.venv
+.pytest_cache
+**/__pycache__
+**/*.pyc
+frontend/node_modules
+frontend/dist
+data/*
+!data/small
+!data/small/**
+**/*.db
+**/*.db-wal
+**/*.db-shm
+plan.md
+deploy/*.local.md

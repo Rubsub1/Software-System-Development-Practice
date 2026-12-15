@@ -4,11 +4,114 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>中考录取模拟系统</title>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main>
-      <h1>中考录取模拟系统</h1>
-      <p id="connection" role="status">正在连接后端…</p>
+    <main class="page">
+      <header class="page-header">
+        <div>
+          <h1>中考录取模拟系统</h1>
+          <p>临时联调页 · 选择数据版本，运行四批投档并核对录取结果。</p>
+        </div>
+        <span id="connection" class="connection" data-state="pending" role="status">正在连接后端…</span>
+      </header>
+
+      <div class="workspace">
+        <aside class="controls">
+          <section class="panel" aria-labelledby="setup-heading">
+            <h2 id="setup-heading">投档设置</h2>
+            <form id="new-run-form">
+              <label for="data-version">数据版本</label>
+              <div class="version-picker">
+                <select id="data-version" required disabled></select>
+                <button id="refresh-versions" type="button" class="button secondary">刷新</button>
+              </div>
+              <p id="version-hint" class="hint">正在读取已发布的数据版本…</p>
+              <div class="rules">
+                <label for="minimum-score">
+                  最低控制线
+                  <input id="minimum-score" type="number" min="0" max="810" step="1" value="492" required>
+                </label>
+                <label for="first-gradient">
+                  第一梯度线
+                  <input id="first-gradient" type="number" min="0" max="810" step="1" value="700" required>
+                </label>
+                <label for="gradient-step">
+                  梯度间隔
+                  <input id="gradient-step" type="number" min="1" step="1" value="40" required>
+                </label>
+              </div>
+              <button id="run-button" class="button primary" type="submit" disabled>运行四批投档</button>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="lookup-heading">
+            <h2 id="lookup-heading">查找运行</h2>
+            <form id="lookup-form">
+              <label for="run-id">运行编号</label>
+              <input id="run-id" type="text" maxlength="64" spellcheck="false" autocomplete="off" required>
+              <button id="lookup-button" class="button secondary" type="submit">查询已有运行</button>
+              <button id="retry-button" class="button secondary" type="button" hidden>继续同一运行</button>
+            </form>
+          </section>
+        </aside>
+
+        <section class="panel results" aria-labelledby="result-heading">
+          <header class="result-header">
+            <div>
+              <h2 id="result-heading">投档结果</h2>
+              <p id="result-run" class="run-reference" hidden></p>
+            </div>
+            <button id="download-button" class="button secondary" type="button" hidden>下载录取 CSV</button>
+          </header>
+
+          <p id="activity" class="activity" role="status" aria-live="polite">运行四批投档或查询已有运行后，统计结果将在这里显示。</p>
+
+          <div id="result-details" hidden>
+            <dl class="metrics">
+              <div><dt>已录取</dt><dd id="admitted-total"></dd></div>
+              <div><dt>当前未录取</dt><dd id="unadmitted-total"></dd></div>
+              <div><dt>剩余名额</dt><dd id="remaining-total"></dd></div>
+            </dl>
+
+            <section class="result-section" aria-labelledby="batches-heading">
+              <h3 id="batches-heading">四批进度</h3>
+              <div class="table-scroll">
+                <table aria-labelledby="batches-heading">
+                  <thead><tr><th scope="col">批次</th><th scope="col">状态</th><th scope="col">录取人数</th><th scope="col">转出名额</th></tr></thead>
+                  <tbody id="batches-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="result-section" aria-labelledby="transfers-heading">
+              <h3 id="transfers-heading">结转明细</h3>
+              <p id="transfer-empty" class="hint" hidden>暂无结转记录。</p>
+              <div id="transfer-table" class="table-scroll" hidden>
+                <table aria-labelledby="transfers-heading">
+                  <thead><tr><th scope="col">来源批次</th><th scope="col">高中</th><th scope="col">来源计划</th><th scope="col">目标计划</th><th scope="col">名额</th></tr></thead>
+                  <tbody id="transfers-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="result-section" aria-labelledby="plans-heading">
+              <h3 id="plans-heading">计划余额</h3>
+              <div class="table-scroll">
+                <table aria-labelledby="plans-heading">
+                  <thead><tr><th scope="col">计划</th><th scope="col">高中</th><th scope="col">批次</th><th scope="col">所属初中</th><th scope="col">初始</th><th scope="col">转入</th><th scope="col">转出</th><th scope="col">录取</th><th scope="col">剩余</th></tr></thead>
+                  <tbody id="plans-body"></tbody>
+                </table>
+              </div>
+              <nav id="plan-pagination" class="pagination" aria-label="计划余额翻页" hidden>
+                <button id="previous-plans" class="button secondary" type="button">上一页</button>
+                <span id="plan-page" aria-live="polite"></span>
+                <button id="next-plans" class="button secondary" type="button">下一页</button>
+              </nav>
+            </section>
+          </div>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
