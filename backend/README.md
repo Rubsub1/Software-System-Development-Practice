@@ -21,7 +21,7 @@ npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run dev
 ```
 
-打开 Vite 提示的本地地址。页面通过开发代理访问后端，服务可用时显示“后端已连接”。
+打开 Vite 提示的本地地址。页面通过开发代理访问后端，读取已发布的数据版本。浏览器运行样例、下载 CSV 和 Docker 启动方式见[本地联调与 Docker 部署](../deploy/README.md)。前端构建完成后，FastAPI 也会从同一地址提供页面及 `/api`。
 
 ## 投档输入与输出
 

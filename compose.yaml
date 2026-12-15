@@ -1,0 +1,18 @@
+name: admission-simulator-local
+
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${ADMISSION_PORT:-8080}:8000"
+    volumes:
+      - admission-data:/var/lib/admission
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  admission-data:
