@@ -132,3 +132,8 @@ export async function getAdmissionsCsv(runId: string): Promise<Blob> {
   const response = await request(`${runPath(runId)}/admissions.csv`);
   return response.blob();
 }
+
+export async function getStatisticsXlsx(runId: string): Promise<Blob> {
+  const response = await request(`${runPath(runId)}/statistics.xlsx`);
+  return response.blob();
+}

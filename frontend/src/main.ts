@@ -6,6 +6,7 @@ import {
   getHealth,
   getResults,
   getRun,
+  getStatisticsXlsx,
   type PlanBalance,
   type RunInput,
   type RunProgress,
@@ -31,6 +32,7 @@ const runButton = element<HTMLButtonElement>("run-button");
 const lookupButton = element<HTMLButtonElement>("lookup-button");
 const retryButton = element<HTMLButtonElement>("retry-button");
 const downloadButton = element<HTMLButtonElement>("download-button");
+const statisticsButton = element<HTMLButtonElement>("statistics-button");
 const previousPlans = element<HTMLButtonElement>("previous-plans");
 const nextPlans = element<HTMLButtonElement>("next-plans");
 const resultDetails = element("result-details");
@@ -58,6 +60,7 @@ function syncControls(): void {
   retryButton.disabled = busy;
   downloadButton.hidden = displayedRunId === null;
   downloadButton.disabled = busy;
+  statisticsButton.disabled = busy;
 }
 
 function notify(message: string, isError = false): void {
@@ -129,6 +132,7 @@ function renderPlans(): void {
 
 function renderResults(progress: RunProgress, results: RunResults): void {
   displayedRunId = progress.run_id;
+  statisticsButton.hidden = progress.status !== "已完成";
   lookupId.value = progress.run_id;
   resultRun.textContent = `${progress.run_id} · ${progress.status}`;
   resultRun.hidden = false;
@@ -221,18 +225,23 @@ lookupForm.addEventListener("submit", (event) => {
 previousPlans.addEventListener("click", () => { planPage -= 1; renderPlans(); });
 nextPlans.addEventListener("click", () => { planPage += 1; renderPlans(); });
 
-downloadButton.addEventListener("click", () => {
+function download(format: "CSV" | "Excel"): void {
   const runId = displayedRunId;
   if (!runId) return;
   void withBusy(async () => {
-    const url = URL.createObjectURL(await getAdmissionsCsv(runId));
+    notify(`正在生成 ${format} 文件…`);
+    const csv = format === "CSV";
+    const url = URL.createObjectURL(await (csv ? getAdmissionsCsv(runId) : getStatisticsXlsx(runId)));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${runId}-admissions.csv`;
+    link.download = `${runId}-${csv ? "admissions.csv" : "statistics.xlsx"}`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify("已发起 CSV 下载。");
+    notify(`已发起 ${format} 下载。`);
   });
-});
+}
+
+downloadButton.addEventListener("click", () => download("CSV"));
+statisticsButton.addEventListener("click", () => download("Excel"));
 
 void withBusy(loadVersions);

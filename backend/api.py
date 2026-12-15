@@ -1,4 +1,4 @@
-"""模拟运行、结果查询与 CSV 导出接口。"""
+"""模拟运行、结果查询与文件导出接口。"""
 
 import json
 import sqlite3
@@ -13,6 +13,7 @@ from .app import dao, run_queries
 from .app.run_store import SQLiteRunStore
 from .contracts import RuleParameters, RunRequest
 from .runs import AdmissionService, Batch, RunConflict, RunNotFound
+from .statistics_export import statistics_workbook
 
 
 class RuleInput(BaseModel):
@@ -135,6 +136,26 @@ def create_app(store: SQLiteRunStore) -> FastAPI:
         with store.open_run(run_id) as (conn, internal_id), conn:
             conn.execute("BEGIN")
             return run_queries.statistics(conn, internal_id)
+
+    @app.get("/api/runs/{run_id}/statistics.xlsx", response_class=Response)
+    def export_statistics(run_id: str) -> Response:
+        with store.open_run(run_id) as (conn, internal_id), conn:
+            conn.execute("BEGIN")
+            run = conn.execute("""
+                SELECT status, data_version, params_json,
+                       (SELECT COUNT(*) FROM committed_batch WHERE run_id = r.run_id) AS batches
+                FROM simulation_run r WHERE run_id = ?
+            """, (internal_id,)).fetchone()
+            if run["status"] != "已完成" or run["batches"] != 4:
+                raise RunConflict("请先完成四批投档，再导出统计结果。")
+            totals = run_queries.statistics(conn, internal_id)
+            plans = dao.stats_for_run(conn, internal_id)
+        # 在释放读事务后生成文件，避免长时间占用数据库。
+        return Response(
+            statistics_workbook(run_id, run["data_version"], json.loads(run["params_json"]), totals, plans),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": 'attachment; filename="statistics.xlsx"'},
+        )
 
     @app.get("/api/runs/{run_id}/students/{student_id}")
     def student_trace(run_id: str, student_id: Annotated[int, Path(ge=1)]) -> dict:
