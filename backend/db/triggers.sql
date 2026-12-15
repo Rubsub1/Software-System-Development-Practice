@@ -54,6 +54,7 @@ DROP TRIGGER IF EXISTS trg_admit_need_pref;
 DROP TRIGGER IF EXISTS trg_admit_no_over;
 DROP TRIGGER IF EXISTS trg_admit_no_dup;
 DROP TRIGGER IF EXISTS trg_admit_run_open;
+DROP TRIGGER IF EXISTS trg_admit_validate;
 
 CREATE TRIGGER IF NOT EXISTS trg_admit_validate
 BEFORE INSERT ON admission_result
@@ -107,7 +108,8 @@ BEGIN
 
     -- ⑧ 计划控制线（自主招生/名额分配计划）
     SELECT RAISE(ABORT, '考生总分低于该计划控制线')
-    WHERE EXISTS (SELECT 1 FROM enrollment_plan p
+    WHERE NEW.batch IN (1, 2)
+      AND EXISTS (SELECT 1 FROM enrollment_plan p
                    WHERE p.plan_id = NEW.plan_id
                      AND p.plan_control_line IS NOT NULL
                      AND NEW.total_score < p.plan_control_line);
