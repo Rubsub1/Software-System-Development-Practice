@@ -5,9 +5,11 @@ import shutil
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from openpyxl import load_workbook
 
 from backend.api import create_app
 from backend.app import dao
@@ -227,3 +229,60 @@ def test_http_run_and_result_endpoints(sample_run):
     assert (totals["admitted_total"], totals["unadmitted_total"], totals["remaining_total"]) == (13, 3, 9)
     assert sum(school["initial_quota"] for school in totals["schools"]) == 22
     assert sum(bucket["students"] for bucket in totals["score_distribution"]) == 16
+
+
+def test_excel_requires_completed_run(sample_run):
+    store, service, request = sample_run
+    app = create_app(store)
+    assert _request(app, "GET", "/api/runs/missing/statistics.xlsx")[0] == 404
+    path = "/api/runs/sample/statistics.xlsx"
+    assert _request(app, "GET", path)[0] == 409
+    service.execute_batch(request.run_id, 1)
+    assert _request(app, "GET", path)[0] == 409
+
+
+def test_excel_matches_manual_results(sample_run):
+    store, service, request = sample_run
+    service.execute_full(request.run_id)
+    status, body = _request(create_app(store), "GET", "/api/runs/sample/statistics.xlsx")
+    assert status == 200
+    book = load_workbook(BytesIO(body))
+    assert book.sheetnames == ["总体统计", "学校统计", "批次统计", "计划明细", "分数分布"]
+    for sheet in book:
+        assert sheet.freeze_panes == "A2" and sheet.auto_filter.ref == sheet.dimensions
+    summary = book["总体统计"]
+    assert list(summary.values)[1] == (
+        "sample", request.data_version, 492, 700, 40, 12, 22, 16, 13, 3, pytest.approx(0.5909), 9,
+    )
+    assert summary["K2"].number_format == "0.00%"
+    schools = list(book["学校统计"].values)[1:]
+    assert sum(s[2] for s in schools) == 22 and sum(s[3] for s in schools) == 13
+    batches = list(book["批次统计"].values)[1:]
+    assert [b[5] for b in batches] == [2, 8, 3, 0]
+    assert batches[1][3] == batches[2][2] == 2
+    plans = {p[0]: p for p in list(book["计划明细"].values)[1:]}
+    assert plans[9][7] == plans[11][6] == 2
+    assert plans[8][12:] == (546, 9, "孙雪梅", 546, 1, 1)
+    assert plans[12][12:] == ("无",) * 6
+    assert all(p[5] + p[6] - p[7] == p[9] + p[11] for p in plans.values())
+    buckets = list(book["分数分布"].values)[1:]
+    assert tuple(map(sum, zip(*(b[1:] for b in buckets)))) == (16, 13, 3)
+
+
+def test_excel_writes_untrusted_labels_as_text(sample_run):
+    from backend.app.run_queries import statistics
+    from backend.statistics_export import statistics_workbook
+
+    store, service, request = sample_run
+    service.execute_full(request.run_id)
+    with store.open_run(request.run_id) as (conn, internal_id):
+        totals = statistics(conn, internal_id)
+        plans = dao.stats_for_run(conn, internal_id)
+    plan = next(p for p in plans if p["plan_id"] == 8)
+    plan.update(last_student_name="=1+1", school_name="#REF!")
+    body = statistics_workbook("=1+2", request.data_version, {"L": 492, "G1": 700, "delta": 40}, totals, plans)
+    book = load_workbook(BytesIO(body))
+    assert book["总体统计"]["A2"].data_type == "s"
+    details = {p[0].value: p for p in list(book["计划明细"].rows)[1:]}
+    assert details[8][1].data_type == details[8][14].data_type == "s"
+    assert details[8][14].value == "=1+1"

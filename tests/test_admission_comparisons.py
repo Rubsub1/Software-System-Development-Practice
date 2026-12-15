@@ -1,12 +1,16 @@
 import csv
 import json
+from io import BytesIO
 
 import pytest
+from openpyxl import load_workbook
 
 from backend.app import dao
+from backend.app.run_queries import statistics
 from backend.app.run_store import SQLiteRunStore
 from backend.contracts import RuleParameters, RunRequest
 from backend.runs import AdmissionService
+from backend.statistics_export import statistics_workbook
 
 
 def _write_csv(root, name, header, rows):
@@ -76,3 +80,39 @@ def test_high_score_slip_before_and_after_only_changing_target_preferences(tmp_p
         assert len(after["logs"]) == 1
         assert dao.student_status(conn, run_id, 1)["admission"] is None
         assert dao.conservation_report(conn, run_id)["ok"]
+
+
+def test_last_admission_can_score_above_minimum(tmp_path_factory):
+    """A 有两个名额，690 分第一志愿先录，710 分第二志愿后录。"""
+    tmp_path = tmp_path_factory.mktemp("last")
+    rules = {"L": 600, "G1": 720, "delta": 40}
+    (tmp_path / "manifest.json").write_text(json.dumps({"year": 2026, "params": rules}), encoding="utf-8")
+    _write_csv(tmp_path, "schools", "school_id school_name school_type accept_batch", [
+        (1, "虚构初中", "middle", None), (11, "高中 A", "high", 3), (12, "高中 B", "high", 3),
+    ])
+    _write_csv(tmp_path, "school_year_plans", "year school_id total_quota has_self_recruit", [
+        (2026, 11, 2, 0), (2026, 12, 1, 0),
+    ])
+    _write_csv(tmp_path, "plans", "plan_id year school_id batch category initial_quota plan_control_line middle_school_id", [
+        (1, 2026, 11, 2, "名额分配", 1, None, 1), (2, 2026, 11, 3, "统招", 1, None, None),
+        (3, 2026, 12, 2, "名额分配", 1, None, 1), (4, 2026, 12, 3, "统招", 0, None, None),
+    ])
+    _write_csv(tmp_path, "qualifications", "year school_id student_id status rank_no", [])
+    _write_csv(tmp_path, "students", "student_id year student_name middle_school_id total_score tie_no", [
+        (1, 2026, "甲", 1, 690, 1), (2, 2026, "乙", 1, 710, 1), (3, 2026, "丙", 1, 660, 1),
+    ])
+    _write_csv(tmp_path, "preferences", "pref_id year student_id batch pref_no target_school_id", [
+        (1, 2026, 1, 3, 1, 11), (2, 2026, 2, 3, 1, 12), (3, 2026, 2, 3, 2, 11), (4, 2026, 3, 2, 1, 12),
+    ])
+    store = SQLiteRunStore(tmp_path / "db")
+    version = store.publish_snapshot(tmp_path)
+    store.create_run(RunRequest("last", version, RuleParameters(600, 720)))
+    AdmissionService(store).execute_full("last")
+    with store.open_run("last") as (conn, run_id):
+        plans = dao.stats_for_run(conn, run_id)
+        totals = statistics(conn, run_id)
+    report = load_workbook(BytesIO(statistics_workbook("last", version, rules, totals, plans)))
+    rows = {r[0]: r for r in list(report["计划明细"].values)[1:]}
+    assert rows[2][12:] == (690, 2, "乙", 710, 2, 1)
+    assert rows[4][10] == "不适用"
+    assert report["批次统计"]["G2"].value == "不适用"

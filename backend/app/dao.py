@@ -408,29 +408,21 @@ def stats_for_run(conn: sqlite3.Connection, run_id: int) -> list[dict]:
                                (st.initial_quota + st.transferred_in), 2) END AS completion_rate,
                (SELECT MIN(ar.total_score) FROM admission_result ar
                  WHERE ar.run_id = st.run_id AND ar.plan_id = st.plan_id) AS min_score,
-               last.ar_student_id   AS last_student_id,
-               last.ar_student_name AS last_student_name,
-               last.ar_total_score  AS last_score,
-               last.ar_pref_no      AS last_pref_no,
-               last.ar_tie_no       AS last_tie_no,
-               last.ar_admit_order  AS last_admit_order
+               last.student_id AS last_student_id, student.student_name AS last_student_name,
+               last.total_score AS last_score, last.pref_no AS last_pref_no,
+               last.tie_no AS last_tie_no, last.admit_order AS last_admit_order
         FROM run_plan_state st
         JOIN enrollment_plan p ON p.plan_id = st.plan_id
         JOIN school s  ON s.school_id = p.school_id
         LEFT JOIN school m ON m.school_id = p.middle_school_id
-        LEFT JOIN (
-            SELECT r.run_id, r.plan_id,
-                   r.student_id AS ar_student_id, st2.student_name AS ar_student_name,
-                   r.total_score AS ar_total_score, r.pref_no AS ar_pref_no,
-                   r.tie_no AS ar_tie_no, r.admit_order AS ar_admit_order
-            FROM admission_result r JOIN student st2 ON st2.student_id = r.student_id
-            WHERE r.run_id = ?
-              AND r.admit_order = (SELECT MAX(r2.admit_order) FROM admission_result r2
-                                    WHERE r2.run_id = r.run_id AND r2.plan_id = r.plan_id)
-        ) last ON last.run_id = st.run_id AND last.plan_id = st.plan_id
+        -- 直接利用 (run_id, plan_id, admit_order) 唯一索引定位末位，避免逐计划扫描末位结果集。
+        LEFT JOIN admission_result last ON last.run_id = st.run_id AND last.plan_id = st.plan_id
+            AND last.admit_order = (SELECT MAX(r.admit_order) FROM admission_result r
+                                    WHERE r.run_id = st.run_id AND r.plan_id = st.plan_id)
+        LEFT JOIN student ON student.student_id = last.student_id
         WHERE st.run_id = ?
         ORDER BY p.batch, p.school_id, p.plan_id
-        """, (run_id, run_id)).fetchall()
+        """, (run_id,)).fetchall()
     return [dict(r) for r in rows]
 
 
