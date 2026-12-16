@@ -68,6 +68,8 @@ request = RunRequest(
 
 ## 发布数据并运行样例
 
+固定样例的六份 CSV 和 `manifest.json` 统一使用 LF 换行。清单按文件字节校验，换行差异也会改变版本号。已有工作区可用 `git ls-files --eol data/small` 检查，七个文件都应显示 `w/lf`。如果仍为 `w/crlf`，请先保留本地修改，在干净检出中运行 `python -m pytest tests/test_sample_checkout.py -q`。旧版本和原运行编号仍可查询，切换版本时请使用新的运行编号。
+
 先启动服务，再从仓库根目录执行以下命令。相同 CSV 和清单文件复用原数据版本，换一份输入会建立独立的版本库。数据库默认保存在 `data/db/runs/`，导入命令和服务均可通过 `ADMISSION_DATA_DIR` 指向同一个目录。
 
 ```powershell

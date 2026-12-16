@@ -1,0 +1,3 @@
+# 固定样例按原始字节校验，CSV 和版本清单须使用相同的 LF 换行。
+/data/small/*.csv text eol=lf
+/data/small/manifest.json text eol=lf
